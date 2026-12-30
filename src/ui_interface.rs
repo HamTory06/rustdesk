@@ -1416,6 +1416,16 @@ async fn check_connect_status_(reconnect: bool, rx: mpsc::UnboundedReceiver<ipc:
     let is_cm = crate::common::is_cm();
 
     loop {
+        // The installed host follows the active desktop. A disconnected RDP
+        // window cannot use that desktop's IPC endpoint. Leave existing pipes
+        // alone and resume status queries when this session reconnects.
+        #[cfg(windows)]
+        if reconnect && !is_cm && crate::platform::is_current_desktop_disconnected()
+            && crate::platform::is_installed()
+        {
+            sleep(1.).await;
+            continue;
+        }
         if let Ok(mut c) = ipc::connect(1000, "").await {
             let mut timer = crate::rustdesk_interval(time::interval(time::Duration::from_secs(1)));
             loop {

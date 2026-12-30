@@ -621,6 +621,23 @@ extern "C"
         return rdp_or_console;
     }
 
+    // Query only our own desktop. Locking a connected desktop is not a disconnect.
+    BOOL current_desktop_disconnected()
+    {
+        LPWSTR buffer = nullptr;
+        DWORD bytes = 0;
+        if (!WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION,
+                                         WTSConnectState, &buffer, &bytes)) {
+            return FALSE;
+        }
+        const bool disconnected = buffer && bytes >= sizeof(WTS_CONNECTSTATE_CLASS) &&
+            *reinterpret_cast<WTS_CONNECTSTATE_CLASS *>(buffer) == WTSDisconnected;
+        if (buffer) {
+            WTSFreeMemory(buffer);
+        }
+        return disconnected ? TRUE : FALSE;
+    }
+
     // WTSInfoExLevel1.SessionFlags, or WTS_SESSIONSTATE_UNKNOWN when it cannot be read.
     DWORD get_session_flags(DWORD session_id)
     {

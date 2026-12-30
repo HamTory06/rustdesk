@@ -1076,6 +1076,13 @@ pub fn get_current_process_session_id() -> Option<u32> {
     get_session_id_of_process(unsafe { GetCurrentProcessId() })
 }
 
+pub fn is_current_desktop_disconnected() -> bool {
+    extern "C" {
+        fn current_desktop_disconnected() -> BOOL;
+    }
+    unsafe { current_desktop_disconnected() == TRUE }
+}
+
 pub fn get_session_id_of_process(pid: DWORD) -> Option<u32> {
     let mut sid = 0;
     if unsafe { ProcessIdToSessionId(pid, &mut sid) == TRUE } {
