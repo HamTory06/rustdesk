@@ -17,6 +17,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../common.dart';
+import '../widgets/connection_decision_bar.dart';
 import '../../common/widgets/chat_page.dart';
 import '../../models/file_model.dart';
 import '../../models/platform_model.dart';
@@ -66,7 +67,9 @@ class _DesktopServerPageState extends State<DesktopServerPage>
     // Other platforms keep the old behaviour exactly: the ambiguity this guards against is a
     // Linux session logout, which closes every window in the session.
     final byOperator = _cmClosedByOperator || !isLinux;
-    Future.wait([gFFI.serverModel.closeAll(byOperator: byOperator), gFFI.close()]).then((_) {
+    Future.wait(
+            [gFFI.serverModel.closeAll(byOperator: byOperator), gFFI.close()])
+        .then((_) {
       if (isMacOS) {
         RdPlatformChannel.instance.terminate();
       } else {
@@ -462,8 +465,8 @@ class _CmHeaderState extends State<_CmHeader>
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: [
-            Color(0xff00bfe1),
-            Color(0xff0071ff),
+            Color(0xff146da7),
+            Color(0xff005eae),
           ],
         ),
       ),
@@ -674,14 +677,7 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10.0),
         color: Theme.of(context).colorScheme.background,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            spreadRadius: 1,
-            blurRadius: 1,
-            offset: Offset(0, 1.5),
-          ),
-        ],
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -872,11 +868,29 @@ class _CmControlPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return client.authorized
-        ? client.disconnected
-            ? buildDisconnected(context)
-            : buildAuthorized(context)
-        : buildUnAuthorized(context);
+    if (client.disconnected) return buildDisconnected(context);
+    final needsPermission = _needsScreenPermission;
+    return SingleChildScrollView(
+      reverse: true,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (needsPermission)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.warning_amber_rounded,
+                  size: 18, color: Color(0xffd48a14)),
+              const SizedBox(width: 6),
+              Expanded(
+                  child: Text(translate('config_screen'),
+                      style: const TextStyle(fontSize: 12))),
+            ]),
+          ),
+        if (client.authorized)
+          buildAuthorized(context)
+        else
+          buildUnAuthorized(context),
+      ]),
+    );
   }
 
   buildAuthorized(BuildContext context) {
@@ -1097,41 +1111,32 @@ class _CmControlPanel extends StatelessWidget {
               textColor: Colors.white,
               tooltip: 'accept_and_elevate_btn_tooltip'),
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (showAccept)
-              Expanded(
-                child: Column(
-                  children: [
-                    buildButton(
-                      context,
-                      color: MyTheme.accent,
-                      onClick: () {
-                        handleAccept(context);
-                        windowManager.minimize();
-                      },
-                      text: 'Accept',
-                      textColor: Colors.white,
-                    ),
-                  ],
-                ),
-              ),
-            Expanded(
-              child: buildButton(
-                context,
-                color: Colors.transparent,
-                border: Border.all(color: Colors.grey),
-                onClick: handleDisconnect,
-                text: 'Cancel',
-                textColor: null,
-              ),
-            ),
-          ],
+        ConnectionDecisionBar(
+          acceptLabel: translate('Accept'),
+          cancelLabel: translate('Cancel'),
+          onAccept: showAccept
+              ? () => checkClickTime(client.id, () {
+                    if (!context.mounted ||
+                        client.authorized ||
+                        client.disconnected) return;
+                    handleAccept(context);
+                    if (!_needsScreenPermission) windowManager.minimize();
+                  })
+              : null,
+          onCancel: () => checkClickTime(client.id, () {
+            if (context.mounted && !client.authorized && !client.disconnected) {
+              handleDisconnect();
+            }
+          }),
         ),
       ],
-    ).marginOnly(bottom: buttonBottomMargin);
+    );
   }
+
+  bool get _needsScreenPermission =>
+      isMacOS &&
+      client.type_() == ClientType.remote &&
+      !bind.mainIsCanScreenRecording(prompt: false);
 
   Widget buildButton(BuildContext context,
       {required Color? color,
