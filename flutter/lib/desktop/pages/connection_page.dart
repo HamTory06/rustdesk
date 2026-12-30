@@ -200,11 +200,11 @@ class ConnectionPage extends StatefulWidget {
       {Key? key,
       required this.tools,
       required this.showTools,
-      required this.toggleTools})
+      required this.openSettings})
       : super(key: key);
   final Widget tools;
   final bool showTools;
-  final VoidCallback? toggleTools;
+  final VoidCallback? openSettings;
 
   @override
   State<ConnectionPage> createState() => _ConnectionPageState();
@@ -351,11 +351,10 @@ class _ConnectionPageState extends State<ConnectionPage>
         _connectionMenu(),
       ]),
       tools: widget.tools,
-      settings: widget.toggleTools == null
+      settings: widget.openSettings == null
           ? const SizedBox.shrink()
           : ExplorerNavItem(Icons.settings_outlined, translate('Settings'),
-              widget.toggleTools,
-              selected: widget.showTools),
+              widget.openSettings),
       status: bind.isOutgoingOnly()
           ? const SizedBox.shrink()
           : OnlineStatusWidget(showGuide: widget.showTools),

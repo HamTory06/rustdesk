@@ -65,11 +65,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             ? buildLeftPane(context)
             : ConnectionPage(
                 showTools: _showTools,
-                toggleTools: bind.isOutgoingOnly()
-                    ? (bind.isDisableSettings()
-                        ? null
-                        : DesktopTabPage.onAddSetting)
-                    : () => setState(() => _showTools = !_showTools),
+                openSettings: bind.isDisableSettings()
+                    ? null
+                    : DesktopTabPage.onAddSetting,
                 tools: buildLeftPane(context)));
   }
 
@@ -92,6 +90,12 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         ),
       if (showBrand || isIncomingOnly)
         Align(alignment: Alignment.center, child: loadLogo()),
+      if (!isOutgoingOnly && !isIncomingOnly)
+        ExplorerNavItem(
+            Icons.desktop_windows_outlined,
+            translate('Your Desktop'),
+            () => setState(() => _showTools = !_showTools),
+            selected: _showTools),
       if (_showTools && !isOutgoingOnly)
         const Divider(height: 1, indent: 16, endIndent: 16),
       if (!isOutgoingOnly && (isIncomingOnly || _showTools)) ...[
@@ -113,12 +117,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           buildPasswordBoard(context),
         ])),
       ],
-      if (!isOutgoingOnly && _showTools && !bind.isDisableSettings())
-        ListTile(
-            dense: true,
-            leading: const Icon(Icons.settings_outlined, size: 18),
-            title: Text(translate('Settings')),
-            onTap: DesktopTabPage.onAddSetting),
       FutureBuilder<Widget>(
         future: Future.value(
             Obx(() => buildHelpCards(stateGlobal.updateUrl.value))),
