@@ -175,10 +175,12 @@ class _FileManagerPageState extends State<FileManagerPage>
                     flex: 3,
                     child: dropArea(FileManagerView(
                         model.localController, _ffi, _mouseFocusScope))),
+              if (!isWeb) const VerticalDivider(width: 1),
               Flexible(
                   flex: 3,
                   child: dropArea(FileManagerView(
                       model.remoteController, _ffi, _mouseFocusScope))),
+              const VerticalDivider(width: 1),
               Flexible(flex: 2, child: statusList())
             ],
           ),
@@ -205,7 +207,7 @@ class _FileManagerPageState extends State<FileManagerPage>
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.all(
-          Radius.circular(15.0),
+          Radius.circular(9),
         ),
       ),
       child: child,
@@ -320,7 +322,8 @@ class _FileManagerPageState extends State<FileManagerPage>
                                   ),
                                   barRadius: Radius.circular(15),
                                   percent: item.percent,
-                                  progressColor: MyTheme.accent,
+                                  progressColor:
+                                      Theme.of(context).colorScheme.primary,
                                   backgroundColor: Theme.of(context).hoverColor,
                                   lineHeight: kDesktopFileTransferRowHeight,
                                 ).paddingSymmetric(vertical: 8),
@@ -342,8 +345,13 @@ class _FileManagerPageState extends State<FileManagerPage>
                                   "assets/refresh.svg",
                                   colorFilter: svgColor(Colors.white),
                                 ),
-                                color: MyTheme.accent,
-                                hoverColor: MyTheme.accent80,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .primaryContainer,
+                                hoverColor: Theme.of(context)
+                                    .colorScheme
+                                    .primaryContainer
+                                    .withOpacity(.65),
                               ),
                             ),
                             MenuButton(
@@ -356,8 +364,13 @@ class _FileManagerPageState extends State<FileManagerPage>
                                 jobController.jobTable.removeAt(index);
                                 jobController.cancelJob(item.id);
                               },
-                              color: MyTheme.accent,
-                              hoverColor: MyTheme.accent80,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .primaryContainer,
+                              hoverColor: Theme.of(context)
+                                  .colorScheme
+                                  .primaryContainer
+                                  .withOpacity(.65),
                             ),
                           ],
                         ).marginAll(12),
@@ -374,7 +387,7 @@ class _FileManagerPageState extends State<FileManagerPage>
     return PreferredSize(
       preferredSize: const Size(200, double.infinity),
       child: Container(
-          margin: const EdgeInsets.only(top: 16.0, bottom: 16.0, right: 16.0),
+          margin: const EdgeInsets.all(6),
           padding: const EdgeInsets.all(8.0),
           child: Obx(
             () => jobController.jobTable.isEmpty
@@ -485,7 +498,7 @@ class _FileManagerViewState extends State<FileManagerView> {
   Widget build(BuildContext context) {
     _handleColumnPorportions();
     return Container(
-      margin: const EdgeInsets.all(16.0),
+      margin: const EdgeInsets.all(6),
       padding: const EdgeInsets.all(8.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -571,13 +584,14 @@ class _FileManagerViewState extends State<FileManagerView> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Container(
-                          width: 50,
-                          height: 50,
+                          width: 32,
+                          height: 32,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.all(Radius.circular(8)),
-                            color: MyTheme.accent,
+                            color:
+                                Theme.of(context).colorScheme.primaryContainer,
                           ),
-                          padding: EdgeInsets.all(8.0),
+                          padding: EdgeInsets.all(5),
                           child: FutureBuilder<String>(
                               future: bind.sessionGetPlatform(
                                   sessionId: _ffi.sessionId,
@@ -600,8 +614,8 @@ class _FileManagerViewState extends State<FileManagerView> {
                           .marginOnly(left: 8.0)
                     ],
                   ),
-                  preferredSize: Size(double.infinity, 70))
-              .paddingOnly(bottom: 15),
+                  preferredSize: Size(double.infinity, 40))
+              .paddingOnly(bottom: 10),
           // buttons
           Row(
             children: [
@@ -652,6 +666,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                   child: Container(
                     decoration: BoxDecoration(
                       color: Theme.of(context).cardColor,
+                      border: Border.all(color: Theme.of(context).dividerColor),
                       borderRadius: BorderRadius.all(
                         Radius.circular(8.0),
                       ),
@@ -814,7 +829,8 @@ class _FileManagerViewState extends State<FileManagerView> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 SvgPicture.asset("assets/folder_new.svg",
-                                    colorFilter: svgColor(MyTheme.accent)),
+                                    colorFilter: svgColor(
+                                        Theme.of(context).colorScheme.primary)),
                                 Text(
                                   translate("Create Folder"),
                                 ).paddingOnly(
@@ -893,8 +909,11 @@ class _FileManagerViewState extends State<FileManagerView> {
                                 : EdgeInsets.only(right: 10)),
                         backgroundColor: MaterialStateProperty.all(
                           selectedItems.items.isEmpty
-                              ? MyTheme.accent80
-                              : MyTheme.accent,
+                              ? Theme.of(context)
+                                  .colorScheme
+                                  .primaryContainer
+                                  .withOpacity(.65)
+                              : Theme.of(context).colorScheme.primaryContainer,
                         ),
                       ),
                       onPressed: () =>
@@ -952,8 +971,11 @@ class _FileManagerViewState extends State<FileManagerView> {
                               : EdgeInsets.only(right: 10)),
                       backgroundColor: MaterialStateProperty.all(
                         selectedItems.items.isEmpty
-                            ? MyTheme.accent80
-                            : MyTheme.accent,
+                            ? Theme.of(context)
+                                .colorScheme
+                                .primaryContainer
+                                .withOpacity(.65)
+                            : Theme.of(context).colorScheme.primaryContainer,
                       ),
                     ),
                     onPressed: SelectedItems.valid(selectedItems.items)
@@ -1207,14 +1229,14 @@ class _FileManagerViewState extends State<FileManagerView> {
             child: Obx(() => Container(
                 decoration: BoxDecoration(
                   color: selectedItems.items.contains(entry)
-                      ? MyTheme.button
-                      : Theme.of(context).cardColor,
+                      ? Theme.of(context).colorScheme.primaryContainer
+                      : Colors.transparent,
                   borderRadius: BorderRadius.all(
                     Radius.circular(5.0),
                   ),
                   border: rightClickEntry.value == entry
                       ? Border.all(
-                          color: MyTheme.button,
+                          color: Theme.of(context).colorScheme.primaryContainer,
                           width: 1.0,
                         )
                       : null,
@@ -1250,9 +1272,15 @@ class _FileManagerViewState extends State<FileManagerView> {
                                                     ? "assets/file.svg"
                                                     : "assets/folder.svg",
                                                 colorFilter: svgColor(
-                                                    Theme.of(context)
-                                                        .tabBarTheme
-                                                        .labelColor),
+                                                    selectedItems.items
+                                                            .contains(entry)
+                                                        ? Colors.white
+                                                        : entry.isFile
+                                                            ? Theme.of(context)
+                                                                .hintColor
+                                                            : Theme.of(context)
+                                                                .colorScheme
+                                                                .primary),
                                               ),
                                         Expanded(
                                             child: Text(entry.name.nonBreaking,

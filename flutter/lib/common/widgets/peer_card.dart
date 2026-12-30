@@ -1,6 +1,7 @@
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../../desktop/widgets/workspace.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -96,6 +97,33 @@ class _PeerCardState extends State<_PeerCard>
 
   Widget _buildLandscape() {
     final peer = super.widget.peer;
+    final selection = DeviceSelection.of(context);
+    if (selection != null &&
+        peerCardUiType.value == PeerUiType.list &&
+        !context.watch<PeerTabModel>().multiSelectionMode) {
+      final id = formatID(peer.id);
+      final name = peer.alias.isNotEmpty
+          ? peer.alias
+          : peer.hostname.isNotEmpty
+              ? peer.hostname
+              : id;
+      void openMenu(Offset position) {
+        _menuPos = RelativeRect.fromLTRB(
+            position.dx, position.dy, position.dx, position.dy);
+        _showPeerMenu(peer.id);
+      }
+
+      return GestureDetector(
+        onDoubleTap: () => widget.connect(context, peer.id),
+        onSecondaryTapUp: (event) => openMenu(event.globalPosition),
+        child: DeviceLine(
+            device: DeviceSummary(id, name, peer.platform, peer.online),
+            menu: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (e) => openMenu(e.globalPosition),
+                child: const Center(child: Icon(Icons.more_horiz, size: 16)))),
+      );
+    }
     var deco = Rx<BoxDecoration?>(
       BoxDecoration(
         border: Border.all(color: Colors.transparent, width: _borderWidth),
@@ -669,7 +697,8 @@ abstract class BasePeerCard extends StatelessWidget {
       entries: [
         action('Connect'),
         action('Transfer file', isFileTransfer: true),
-        if (!isViewCameraMenuHidden()) action('View camera', isViewCamera: true),
+        if (!isViewCameraMenuHidden())
+          action('View camera', isViewCamera: true),
         if (!isTerminalMenuHidden()) action('Terminal', isTerminal: true),
         if (peer.platform == kPeerPlatformWindows && !isTerminalMenuHidden())
           action('Terminal (Run as administrator)', isTerminalRunAsAdmin: true),

@@ -236,6 +236,7 @@ typedef LabelGetter = Rx<String> Function(String key);
 int _lastClickTime = 0;
 
 class DesktopTab extends StatefulWidget {
+  final Widget? leading;
   final bool showLogo;
   final bool showTitle;
   final bool showMinimize;
@@ -262,6 +263,7 @@ class DesktopTab extends StatefulWidget {
   DesktopTab({
     Key? key,
     required this.controller,
+    this.leading,
     this.showLogo = true,
     this.showTitle = false,
     this.showMinimize = true,
@@ -528,13 +530,16 @@ class _DesktopTabState extends State<DesktopTab>
         if (stateGlobal.showTabBar.isTrue &&
             !(kUseCompatibleUiMode && isHideSingleItem())) {
           final showBottomDivider = _showTabBarBottomDivider(tabType);
+          final barHeight =
+              tabType == DesktopTabType.main && !bind.isIncomingOnly()
+                  ? 42.0
+                  : _kTabBarHeight;
           return SizedBox(
-            height: _kTabBarHeight,
+            height: barHeight,
             child: Column(
               children: [
                 SizedBox(
-                  height:
-                      showBottomDivider ? _kTabBarHeight - 1 : _kTabBarHeight,
+                  height: showBottomDivider ? barHeight - 1 : barHeight,
                   child: _buildBar(),
                 ),
                 if (showBottomDivider)
@@ -625,7 +630,9 @@ class _DesktopTabState extends State<DesktopTab>
                           });
                         }
                       }
-                    : (isIncomingHomePage ? () {} : null), // Keep tap recognizer for Windows touch.
+                    : (isIncomingHomePage
+                        ? () {}
+                        : null), // Keep tap recognizer for Windows touch.
                 onPanStart: (_) => startDragging(isMainWindow),
                 onPanCancel: () {
                   // We want to disable dragging of the tab area in the tab bar.
@@ -651,7 +658,7 @@ class _DesktopTabState extends State<DesktopTab>
                       child: Row(children: [
                         Offstage(
                           offstage: !showLogo,
-                          child: loadIcon(16),
+                          child: widget.leading ?? loadIcon(16),
                         ),
                         Offstage(
                             offstage: !showTitle,
@@ -661,7 +668,7 @@ class _DesktopTabState extends State<DesktopTab>
                             ).marginOnly(left: 2))
                       ]).marginOnly(
                         left: 5,
-                        right: 10,
+                        right: widget.leading == null ? 10 : 2,
                       ),
                     ),
                     Expanded(
@@ -962,15 +969,8 @@ class _ListView extends StatelessWidget {
     this.selectedBorderColor,
   });
 
-  /// Check whether to show ListView
-  ///
-  /// Conditions:
-  /// - hide single item when only has one item (home) on [DesktopTabPage].
-  bool isHideSingleItem() {
-    return state.value.tabs.length == 1 &&
-            controller.tabType == DesktopTabType.main ||
-        controller.tabType == DesktopTabType.install;
-  }
+  // Keep Home visible as the first tab in the desktop explorer.
+  bool isHideSingleItem() => controller.tabType == DesktopTabType.install;
 
   onVisibilityChanged(VisibilityInfo info) {
     final key = (info.key as ValueKey).value;
@@ -1123,10 +1123,15 @@ class _TabState extends State<_Tab> with RestorationMixin {
     Widget getWidgetWithBuilder() {
       if (widget.tabBuilder == null) {
         return Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignment: widget.tabType == DesktopTabType.main
+              ? MainAxisAlignment.start
+              : MainAxisAlignment.center,
           children: [
             icon,
-            labelWidget,
+            if (widget.tabType == DesktopTabType.main && !bind.isIncomingOnly())
+              Flexible(child: labelWidget)
+            else
+              labelWidget,
           ],
         );
       } else {
@@ -1161,6 +1166,8 @@ class _TabState extends State<_Tab> with RestorationMixin {
 
   @override
   Widget build(BuildContext context) {
+    final mainTab =
+        widget.tabType == DesktopTabType.main && !bind.isIncomingOnly();
     bool isSelected = widget.index == widget.selected;
     bool showDivider =
         widget.index != widget.selected - 1 && widget.index != widget.selected;
@@ -1184,12 +1191,31 @@ class _TabState extends State<_Tab> with RestorationMixin {
                   )
                 : null,
             child: Container(
-              color: isSelected
-                  ? widget.selectedTabBackgroundColor
-                  : widget.unSelectedTabBackgroundColor,
+              margin: mainTab
+                  ? const EdgeInsets.symmetric(horizontal: 3, vertical: 6)
+                  : null,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? widget.selectedTabBackgroundColor
+                    : widget.unSelectedTabBackgroundColor,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: isSelected && widget.tabType == DesktopTabType.main
+                    ? const [
+                        BoxShadow(
+                            color: Colors.black12,
+                            blurRadius: 5,
+                            offset: Offset(0, 1))
+                      ]
+                    : null,
+              ),
               child: Row(
                 children: [
                   SizedBox(
+                      width: mainTab
+                          ? (MediaQuery.sizeOf(context).width * .20)
+                                  .clamp(126.0, 218.0) -
+                              16
+                          : null,
                       // _kTabBarHeight also displays normally
                       height: _showTabBarBottomDivider(widget.tabType)
                           ? _kTabBarHeight - 1
@@ -1197,7 +1223,10 @@ class _TabState extends State<_Tab> with RestorationMixin {
                       child: Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            _buildTabContent(),
+                            if (mainTab)
+                              Expanded(child: _buildTabContent())
+                            else
+                              _buildTabContent(),
                             Obx((() => _CloseButton(
                                   visible: hover.value && widget.closable,
                                   tabSelected: isSelected,
@@ -1476,8 +1505,8 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
       required this.selectedTabBackgroundColor});
 
   static const light = TabbarTheme(
-      selectedTabIconColor: MyTheme.accent,
-      unSelectedTabIconColor: Color.fromARGB(255, 162, 203, 241),
+      selectedTabIconColor: Color(0xff0078d4),
+      unSelectedTabIconColor: Color(0xff706d77),
       selectedTextColor: Colors.black,
       unSelectedTextColor: Color.fromARGB(255, 112, 112, 112),
       selectedIconColor: Color.fromARGB(255, 26, 26, 26),
@@ -1488,8 +1517,8 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
       selectedTabBackgroundColor: Colors.white54);
 
   static const dark = TabbarTheme(
-      selectedTabIconColor: MyTheme.accent,
-      unSelectedTabIconColor: Color.fromARGB(255, 30, 65, 98),
+      selectedTabIconColor: Color(0xff78baff),
+      unSelectedTabIconColor: Color(0xffbab7c1),
       selectedTextColor: Colors.white,
       unSelectedTextColor: Color.fromARGB(255, 192, 192, 192),
       selectedIconColor: Color.fromARGB(255, 192, 192, 192),

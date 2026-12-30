@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/desktop/widgets/workspace.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_home_page.dart';
@@ -25,8 +26,8 @@ class DesktopTabPage extends StatefulWidget {
       tabController.add(TabInfo(
           key: kTabLabelSettingPage,
           label: kTabLabelSettingPage,
-          selectedIcon: Icons.build_sharp,
-          unselectedIcon: Icons.build_outlined,
+          selectedIcon: Icons.settings_outlined,
+          unselectedIcon: Icons.settings_outlined,
           page: DesktopSettingPage(
             key: const ValueKey(kTabLabelSettingPage),
             initialTabkey: initialPage,
@@ -38,6 +39,7 @@ class DesktopTabPage extends StatefulWidget {
 }
 
 class _DesktopTabPageState extends State<DesktopTabPage> {
+  final _sidebar = ValueNotifier(true);
   final tabController = DesktopTabController(tabType: DesktopTabType.main);
 
   _DesktopTabPageState() {
@@ -46,7 +48,7 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
     tabController.add(TabInfo(
         key: kTabLabelHomePage,
         label: kTabLabelHomePage,
-        selectedIcon: Icons.home_sharp,
+        selectedIcon: Icons.home_outlined,
         unselectedIcon: Icons.home_outlined,
         closable: false,
         page: DesktopHomePage(
@@ -84,6 +86,7 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
   @override
   void dispose() {
     // HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
+    _sidebar.dispose();
     Get.delete<DesktopTabController>();
 
     super.dispose();
@@ -91,21 +94,33 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tabWidget = Container(
-        child: Scaffold(
-            backgroundColor: Theme.of(context).colorScheme.background,
-            body: DesktopTab(
-              controller: tabController,
-              tail: Offstage(
-                offstage: bind.isIncomingOnly() || bind.isDisableSettings(),
-                child: ActionIcon(
-                  message: 'Settings',
-                  icon: IconFont.menu,
-                  onTap: DesktopTabPage.onAddSetting,
-                  isClose: false,
-                ),
-              ),
-            )));
+    final theme = workspaceTheme(Theme.of(context));
+    final tabWidget = Theme(
+        data: theme,
+        child: ExplorerSidebar(
+            notifier: _sidebar,
+            child: Scaffold(
+                backgroundColor: theme.colorScheme.background,
+                body: DesktopTab(
+                  controller: tabController,
+                  leading: bind.isIncomingOnly()
+                      ? null
+                      : ValueListenableBuilder<bool>(
+                          valueListenable: _sidebar,
+                          builder: (_, visible, __) => ExplorerButton(
+                                visible
+                                    ? Icons.vertical_split_outlined
+                                    : Icons.view_sidebar_outlined,
+                                Localizations.localeOf(context).languageCode ==
+                                        'ko'
+                                    ? '탐색창 표시 전환'
+                                    : 'Toggle sidebar',
+                                () {
+                                  _sidebar.value = !visible;
+                                },
+                              )),
+                  selectedTabBackgroundColor: theme.cardColor,
+                ))));
     return isMacOS || kUseCompatibleUiMode
         ? tabWidget
         : Obx(

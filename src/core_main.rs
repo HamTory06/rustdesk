@@ -43,6 +43,12 @@ fn finish_macos_update(result: hbb_common::ResultType<()>) -> Option<CoreMainAct
 /// If it returns [`Some`], the action determines whether to start the UI or report failure.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn core_main() -> Option<CoreMainAction> {
+    // Give the standalone Windows UI its own configuration and named pipes
+    // before any platform initialization can cache paths.
+    #[cfg(all(windows, feature = "design-client"))]
+    {
+        *config::APP_NAME.write().ok()? = "RustDeskDesign".to_owned();
+    }
     // Before global_init: with drm its is_x11() can read Config (allow-drm-capture), and Config
     // loads from a path named after the custom client's app name. global_init's first two steps
     // run first, for the custom client: its signature check uses libsodium, and the probe child
@@ -58,6 +64,13 @@ pub fn core_main() -> Option<CoreMainAction> {
     }
     #[cfg(not(all(target_os = "linux", feature = "drm")))]
     crate::load_custom_client();
+    // Leave incoming connections and the system service to the installed client.
+    #[cfg(all(windows, feature = "design-client"))]
+    {
+        let mut settings = config::HARD_SETTINGS.write().ok()?;
+        settings.insert("conn-type".into(), "outgoing".into());
+        settings.insert("disable-installation".into(), "Y".into());
+    }
     #[cfg(windows)]
     if !crate::platform::windows::bootstrap() {
         // return None to terminate the process

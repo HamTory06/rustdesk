@@ -61,6 +61,7 @@ class PeerTabModel with ChangeNotifier {
   bool _multiSelectionMode = false;
   bool get multiSelectionMode => _multiSelectionMode;
   List<Peer> _currentTabCachedPeers = List.empty(growable: true);
+  final visiblePeerCount = 0.obs;
   List<Peer> get currentTabCachedPeers => _currentTabCachedPeers;
   bool _isShiftDown = false;
   bool get isShiftDown => _isShiftDown;
@@ -191,6 +192,7 @@ class PeerTabModel with ChangeNotifier {
     Future.delayed(Duration.zero, () {
       final isPreEmpty = _currentTabCachedPeers.isEmpty;
       _currentTabCachedPeers = peers;
+      visiblePeerCount.value = peers.length;
       final isNowEmpty = _currentTabCachedPeers.isEmpty;
       if (isPreEmpty != isNowEmpty) {
         notifyListeners();

@@ -4,6 +4,7 @@ import 'dart:collection';
 import 'package:dynamic_layouts/dynamic_layouts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../desktop/widgets/workspace.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/ab_model.dart';
 import 'package:flutter_hbb/models/peer_tab_model.dart';
@@ -192,9 +193,13 @@ class _PeersViewState extends State<_PeersView>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  Icons.sentiment_very_dissatisfied_rounded,
-                  color: Theme.of(context).tabBarTheme.labelColor,
-                  size: 40,
+                  isDesktop
+                      ? Icons.devices_outlined
+                      : Icons.sentiment_very_dissatisfied_rounded,
+                  color: isDesktop
+                      ? Theme.of(context).hintColor
+                      : Theme.of(context).tabBarTheme.labelColor,
+                  size: isDesktop ? 32 : 40,
                 ).paddingOnly(bottom: 10),
                 Text(
                   translate(
@@ -229,6 +234,8 @@ class _PeersViewState extends State<_PeersView>
   String _peerId(String cardId) => cardId.replaceAll(widget.peers.name, '');
 
   Widget _buildPeersView(Peers peers) {
+    final compact = DeviceSelection.of(context) != null &&
+        !gFFI.peerTabModel.multiSelectionMode;
     final updateEvent = peers.event;
     final body = ObxValue<RxList>((filters) {
       return FutureBuilder<List<Peer>>(
@@ -251,7 +258,8 @@ class _PeersViewState extends State<_PeersView>
               // and the peers change event will trigger _buildPeersView().
               return !isPortrait
                   ? Obx(() => peerCardUiType.value == PeerUiType.list
-                      ? Container(height: 45, child: visibilityChild)
+                      ? Container(
+                          height: compact ? 30 : 45, child: visibilityChild)
                       : peerCardUiType.value == PeerUiType.grid
                           ? SizedBox(
                               width: 220, height: 140, child: visibilityChild)
@@ -277,9 +285,10 @@ class _PeersViewState extends State<_PeersView>
                         itemCount: peers.length,
                         itemBuilder: (BuildContext context, int index) {
                           return buildOnePeer(peers[index], false).marginOnly(
-                              right: space,
-                              top: index == 0 ? 0 : space / 2,
-                              bottom: space / 2);
+                              right: compact ? 6 : space,
+                              left: compact ? 6 : 0,
+                              top: compact || index == 0 ? 0 : space / 2,
+                              bottom: compact ? 0 : space / 2);
                         },
                       )
                     : DynamicGridView.builder(

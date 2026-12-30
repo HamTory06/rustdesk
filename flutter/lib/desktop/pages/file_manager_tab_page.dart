@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/desktop/widgets/workspace.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -111,15 +112,19 @@ class _FileManagerTabPageState extends State<FileManagerTabPage> {
 
   @override
   Widget build(BuildContext context) {
-    final child = Scaffold(
-        backgroundColor: Theme.of(context).cardColor,
-        body: DesktopTab(
-          controller: tabController,
-          onWindowCloseButton: handleWindowCloseButton,
-          tail: const AddButton(),
-          selectedBorderColor: MyTheme.accent,
-          labelGetter: DesktopTab.tablabelGetter,
-        ));
+    final theme = workspaceTheme(Theme.of(context));
+    final child = Theme(
+        data: theme,
+        child: Scaffold(
+            backgroundColor: theme.colorScheme.background,
+            body: DesktopTab(
+              controller: tabController,
+              onWindowCloseButton: handleWindowCloseButton,
+              tail: const AddButton(),
+              selectedBorderColor: theme.colorScheme.primary,
+              selectedTabBackgroundColor: theme.cardColor,
+              labelGetter: DesktopTab.tablabelGetter,
+            )));
     final tabWidget = isLinux
         ? buildVirtualWindowFrame(context, child)
         : workaroundWindowBorder(
